@@ -6,11 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.actionStartActivity
@@ -20,6 +20,7 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -80,64 +81,75 @@ class NeedMoneyWidget : GlanceAppWidget() {
         }
 
         val barBitmap = if (categoryTotals.isNotEmpty() && totalSpent > 0.0) {
-            createProportionalBarBitmap(
+            createPillBarBitmap(
                 segments = categoryTotals.map { (it.totalAmount / totalSpent).toFloat() to it.categoryColor }
             )
         } else {
             null
         }
 
+        val pillBackground = ColorProvider(
+            day = Color(0xFFFFFFFF),
+            night = Color(0xFF0A0A0C)
+        )
+        val primaryTextColor = ColorProvider(
+            day = Color(0xFF111111),
+            night = Color(0xFFFFFFFF)
+        )
+        val emptyBarColor = ColorProvider(
+            day = Color(0xFFE5E5EA),
+            night = Color(0xFF2C2C2E)
+        )
+
         provideContent {
-            GlanceTheme {
-                Column(
-                    modifier = GlanceModifier
-                        .fillMaxSize()
-                        .cornerRadius(16.dp)
-                        .background(GlanceTheme.colors.widgetBackground)
-                        .clickable(actionStartActivity<MainActivity>())
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = CurrencyUtils.format(totalSpent),
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = GlanceTheme.colors.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .cornerRadius(48.dp)
+                    .background(pillBackground)
+                    .clickable(actionStartActivity<MainActivity>())
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = CurrencyUtils.format(totalSpent),
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = primaryTextColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp
                     )
+                )
 
-                    Spacer(modifier = GlanceModifier.height(6.dp))
+                Spacer(modifier = GlanceModifier.height(8.dp))
 
-                    if (barBitmap != null) {
-                        Image(
-                            provider = ImageProvider(barBitmap),
-                            contentDescription = "Spending breakdown",
-                            contentScale = ContentScale.FillBounds,
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                        )
-                    } else {
-                        Box(
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .cornerRadius(5.dp)
-                                .background(GlanceTheme.colors.surfaceVariant)
-                        ) {}
-                    }
+                if (barBitmap != null) {
+                    Image(
+                        provider = ImageProvider(barBitmap),
+                        contentDescription = "Spending breakdown",
+                        contentScale = ContentScale.FillBounds,
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                    )
+                } else {
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .cornerRadius(8.dp)
+                            .background(emptyBarColor)
+                    ) {}
                 }
             }
         }
     }
 
-    private fun createProportionalBarBitmap(
+    private fun createPillBarBitmap(
         segments: List<Pair<Float, Int>>,
-        widthPx: Int = 500,
-        heightPx: Int = 20
+        widthPx: Int = 600,
+        heightPx: Int = 36
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -155,13 +167,13 @@ class NeedMoneyWidget : GlanceAppWidget() {
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         var currentX = 0f
-        val gapPx = 4f
 
-        segments.filter { it.first > 0f }.forEachIndexed { index, (fraction, colorInt) ->
-            val segWidth = (fraction * widthPx).coerceAtLeast(6f)
+        val validSegments = segments.filter { it.first > 0f }
+        validSegments.forEachIndexed { index, (fraction, colorInt) ->
+            val segWidth = (fraction * widthPx).coerceAtLeast(8f)
             paint.color = colorInt
-            val right = if (index == segments.lastIndex) widthPx.toFloat() else (currentX + segWidth - gapPx)
-            canvas.drawRect(currentX, 0f, right.coerceAtLeast(currentX), heightPx.toFloat(), paint)
+            val right = if (index == validSegments.lastIndex) widthPx.toFloat() else (currentX + segWidth)
+            canvas.drawRect(currentX, 0f, right, heightPx.toFloat(), paint)
             currentX += segWidth
         }
 

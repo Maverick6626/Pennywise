@@ -1,4 +1,4 @@
-package com.example.needmoney
+package com.example.pennywise
 
 import org.junit.Test
 

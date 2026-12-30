@@ -2,7 +2,7 @@ package com.example.needmoney.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.needmoney.data.entity.TransactionWithCategory
+import com.example.needmoney.data.entity.TransactionWithDetails
 import com.example.needmoney.data.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +35,6 @@ class HomeViewModel @Inject constructor(
     val totalSpent: StateFlow<Double?> = repository.getTotalSpentForMonth(startOfMonth, endOfMonth)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
-    val recentTransactions: StateFlow<List<TransactionWithCategory>> = repository.getAllTransactions()
+    val recentTransactions: StateFlow<List<TransactionWithDetails>> = repository.getAllTransactions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }

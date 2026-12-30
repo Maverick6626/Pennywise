@@ -1,7 +1,6 @@
 package com.example.needmoney.ui.transaction
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.needmoney.data.entity.Category
+import com.example.needmoney.data.entity.Account
 import com.example.needmoney.data.entity.TransactionType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,12 +25,25 @@ fun AddTransactionScreen(
     viewModel: AddTransactionViewModel = hiltViewModel()
 ) {
     val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     
     var amountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
+    var selectedAccount by remember { mutableStateOf<Account?>(null) }
     var type by remember { mutableStateOf(TransactionType.EXPENSE) }
     var showCategoryDropdown by remember { mutableStateOf(false) }
+    var showAccountDropdown by remember { mutableStateOf(false) }
+
+    // Auto-select misc category and cash account if available
+    LaunchedEffect(categories, accounts) {
+        if (selectedCategory == null) {
+            selectedCategory = categories.find { it.name.equals("Misc", ignoreCase = true) } ?: categories.firstOrNull()
+        }
+        if (selectedAccount == null) {
+            selectedAccount = accounts.find { it.name.equals("Cash", ignoreCase = true) } ?: accounts.firstOrNull()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -78,6 +91,46 @@ fun AddTransactionScreen(
             Spacer(modifier = Modifier.height(16.dp))
             
             ExposedDropdownMenuBox(
+                expanded = showAccountDropdown,
+                onExpandedChange = { showAccountDropdown = it }
+            ) {
+                OutlinedTextField(
+                    value = selectedAccount?.name ?: "Select Account",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Account") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showAccountDropdown) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = showAccountDropdown,
+                    onDismissRequest = { showAccountDropdown = false }
+                ) {
+                    accounts.forEach { account ->
+                        DropdownMenuItem(
+                            text = { 
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .background(Color(account.color), CircleShape)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(account.name)
+                                }
+                            },
+                            onClick = {
+                                selectedAccount = account
+                                showAccountDropdown = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ExposedDropdownMenuBox(
                 expanded = showCategoryDropdown,
                 onExpandedChange = { showCategoryDropdown = it }
             ) {
@@ -120,13 +173,13 @@ fun AddTransactionScreen(
             Button(
                 onClick = {
                     val amount = amountText.toDoubleOrNull()
-                    if (amount != null && selectedCategory != null) {
-                        viewModel.addTransaction(amount, note, selectedCategory!!.id, type)
+                    if (amount != null && selectedCategory != null && selectedAccount != null) {
+                        viewModel.addTransaction(amount, note, selectedCategory!!.id, selectedAccount!!.id, type)
                         onNavigateBack()
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = amountText.isNotBlank() && selectedCategory != null
+                enabled = amountText.isNotBlank() && selectedCategory != null && selectedAccount != null
             ) {
                 Text("Save")
             }

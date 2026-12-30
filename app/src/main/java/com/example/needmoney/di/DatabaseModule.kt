@@ -3,6 +3,7 @@ package com.example.needmoney.di
 import android.content.Context
 import androidx.room.Room
 import com.example.needmoney.data.AppDatabase
+import com.example.needmoney.data.AppDatabaseProvider
 import com.example.needmoney.data.dao.AppDatabaseDao
 import dagger.Module
 import dagger.Provides
@@ -18,11 +19,18 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
-        return Room.databaseBuilder(
+        val database = Room.databaseBuilder(
             context,
             AppDatabase::class.java,
             "needmoney_db"
-        ).build()
+        )
+        .fallbackToDestructiveMigration()
+        .addCallback(AppDatabase.getCallback(context))
+        .build()
+        
+        AppDatabaseProvider.setDatabase(database)
+        
+        return database
     }
 
     @Provides
